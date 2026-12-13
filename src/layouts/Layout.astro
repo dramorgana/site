@@ -31,16 +31,21 @@ const {
 } = Astro.props;
 
 const fullOgImage = new URL(ogImage, Astro.url).href;
+const siteOrigin = (
+	Astro.site?.toString() || "https://www.dramorganamotta.com.br"
+).replace(/\/$/, "");
 
-// Schema.org Data
+// Schema.org Data (Entidade principal da médica / consultório)
 const schema = {
   "@context": "https://schema.org",
-  "@type": "MedicalBusiness",
+  "@type": ["Physician", "MedicalBusiness"],
+  "@id": `${siteOrigin}/#physician`,
   "name": "Dra. Morgana Motta — Emagrecimento e ganho de massa muscular em BH",
-  "description": description,
-  "url": canonicalURL,
-  "logo": new URL("/favicon.svg", Astro.url).href,
-  "image": fullOgImage,
+  "description": "Dra. Morgana Motta é médica (CRM-MG 96204) com foco em emagrecimento e ganho de massa muscular em Belo Horizonte. Acompanhamento médico individualizado, presencial e online.",
+  "identifier": "CRM-MG 96204",
+  "url": `${siteOrigin}/`,
+  "logo": `${siteOrigin}/apple-touch-icon.png`,
+  "image": `${siteOrigin}/images/about/about.jpeg`,
   "address": {
     "@type": "PostalAddress",
     "streetAddress": "Avenida Barbacena, 600",
@@ -50,7 +55,6 @@ const schema = {
     "addressCountry": "BR"
   },
   "telephone": "+5531989067668",
-  "medicalSpecialty": "Endocrinology",
   "priceRange": "$$"
 };
 ---

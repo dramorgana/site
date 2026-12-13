@@ -87,6 +87,42 @@ export default defineType({
         'Ex: Dra. Morgana Motta. Usado no SEO (E-E-A-T) para indicar quem validou o artigo. Se não preenchido, será o autor.',
     }),
     defineField({
+      name: 'reviewerCrm',
+      title: 'Revisor Médico (CRM)',
+      type: 'string',
+      description:
+        'Ex: CRM-MG 96204. Se não preenchido e o revisor for a própria autora, usa o CRM do autor.',
+    }),
+    defineField({
+      name: 'reviewerUrl',
+      title: 'Revisor Médico (URL do Perfil)',
+      type: 'url',
+      description:
+        'Ex: https://www.dramorganamotta.com.br/#about. Se não preenchido e o revisor for a própria autora, usa a URL do autor.',
+    }),
+    defineField({
+      name: 'aboutTopic',
+      title: 'Tema Principal / Condição Médica (Schema.org about)',
+      type: 'string',
+      description:
+        'Ex: Resistência à insulina, Obesidade, Jejum intermitente. Opcional — reforça o assunto principal para Google e IAs.',
+    }),
+    defineField({
+      name: 'medicalAudience',
+      title: 'Público-alvo Médico (Schema.org)',
+      type: 'string',
+      description: 'Define o público do conteúdo no MedicalWebPage (padrão: Pacientes).',
+      options: {
+        list: [
+          {title: 'Pacientes / Público Geral', value: 'Patient'},
+          {title: 'Profissionais de Saúde', value: 'Clinician'},
+        ],
+        layout: 'radio',
+        direction: 'horizontal',
+      },
+      initialValue: 'Patient',
+    }),
+    defineField({
       name: 'inLanguage',
       title: 'Idioma (Schema.org)',
       type: 'string',

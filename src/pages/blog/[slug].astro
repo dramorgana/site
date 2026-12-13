@@ -94,6 +94,10 @@ const postSanity = await sanityClient
         "sectionCategory": select(sectionCategory._type == "reference" => sectionCategory->title, sectionCategory),
         keywords,
         reviewerName,
+        reviewerCrm,
+        reviewerUrl,
+        aboutTopic,
+        medicalAudience,
         inLanguage
       },
       seo {
@@ -107,6 +111,10 @@ const postSanity = await sanityClient
         "sectionCategory": select(sectionCategory._type == "reference" => sectionCategory->title, sectionCategory),
         keywords,
         reviewerName,
+        reviewerCrm,
+        reviewerUrl,
+        aboutTopic,
+        medicalAudience,
         inLanguage
       }
     )
@@ -274,6 +282,25 @@ const post = {
     rawPost.author?.name ||
     rawPost.authorName ||
     "Dra. Morgana Motta",
+  reviewerCrm:
+    rawPost.seo?.reviewerCrm ||
+    (!rawPost.seo?.reviewerName ||
+    rawPost.seo.reviewerName ===
+      (rawPost.author?.name || rawPost.authorName || "Dra. Morgana Motta")
+      ? rawPost.author?.crm || rawPost.authorCrm || "CRM-MG 96204"
+      : undefined),
+  reviewerUrl:
+    rawPost.seo?.reviewerUrl ||
+    (!rawPost.seo?.reviewerName ||
+    rawPost.seo.reviewerName ===
+      (rawPost.author?.name || rawPost.authorName || "Dra. Morgana Motta")
+      ? rawPost.author?.url || "https://www.dramorganamotta.com.br/#about"
+      : undefined),
+  seoAboutTopic:
+    typeof rawPost.seo?.aboutTopic === "string"
+      ? rawPost.seo.aboutTopic.trim()
+      : "",
+  seoMedicalAudience: rawPost.seo?.medicalAudience || "Patient",
   authorCrm: rawPost.author?.crm || rawPost.authorCrm || "CRM-MG 96204",
   authorSpecialty:
     rawPost.author?.specialty ||
@@ -348,63 +375,38 @@ const effectiveModifiedAt = post.updatedAt || post.publishedAt;
 const effectiveReviewedAt =
   post.medicalReviewedAt || post.updatedAt || post.publishedAt;
 
-const schemaData: Record<string, any> = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        {
-          "@type": "ListItem",
-          position: 1,
-          name: "Início",
-          item: `${siteOrigin}/`,
-        },
-        {
-          "@type": "ListItem",
-          position: 2,
-          name: "Blog",
-          item: `${siteOrigin}/blog`,
-        },
-        {
-          "@type": "ListItem",
-          position: 3,
-          name: post.title,
-        },
-      ],
-    },
-    {
-      "@type": ["MedicalWebPage", "BlogPosting"],
-      headline: post.title,
-      description: post.seoDescription,
-      image: post.seoOgImage,
-      mainEntityOfPage: canonicalURL,
-      ...(post.publishedAt ? { datePublished: post.publishedAt } : {}),
-      ...(effectiveModifiedAt ? { dateModified: effectiveModifiedAt } : {}),
-      ...(effectiveReviewedAt ? { lastReviewed: effectiveReviewedAt } : {}),
-      inLanguage: post.seoInLanguage,
-      articleSection: post.seoSection,
-      author: {
-        "@type": "Person",
-        name: post.author,
-        jobTitle: post.authorJobTitle,
-        identifier: post.authorCrm,
-        url: post.authorUrl,
-      },
-      reviewedBy: {
-        "@type": "Person",
-        name: post.reviewer,
-      },
-      publisher: {
-        "@type": "Organization",
-        name: "Dra. Morgana Motta",
-        logo: {
-          "@type": "ImageObject",
-          url: `${siteOrigin}/favicon.svg`,
-        },
-      },
-    },
-  ],
+const referenceCitations = Array.from(
+  new Set(
+    referenceBlocks
+      .flatMap((b: any) => (Array.isArray(b?.markDefs) ? b.markDefs : []))
+      .filter((m: any) => m?._type === "link" && typeof m?.href === "string" && /^https?:\/\//i.test(m.href))
+      .map((m: any) => m.href.trim()),
+  ),
+);
+
+const isDefaultPhysician =
+  post.author.toLowerCase().includes("morgana motta") ||
+  post.authorCrm === "CRM-MG 96204";
+const isReviewerDefaultPhysician =
+  post.reviewer.toLowerCase().includes("morgana motta") ||
+  post.reviewerCrm === "CRM-MG 96204";
+
+const authorEntity: Record<string, any> = {
+  "@type": ["Person", "Physician"],
+  ...(isDefaultPhysician ? { "@id": `${siteOrigin}/#physician` } : {}),
+  name: post.author,
+  jobTitle: post.authorJobTitle,
+  ...(post.authorCrm ? { identifier: post.authorCrm } : {}),
+  ...(post.authorUrl ? { url: post.authorUrl } : {}),
+};
+
+const reviewerEntity: Record<string, any> = {
+  "@type": ["Person", "Physician"],
+  ...(isReviewerDefaultPhysician ? { "@id": `${siteOrigin}/#physician` } : {}),
+  name: post.reviewer,
+  jobTitle: "Médica",
+  ...(post.reviewerCrm ? { identifier: post.reviewerCrm } : {}),
+  ...(post.reviewerUrl ? { url: post.reviewerUrl } : {}),
 };
 
 const faqMainEntity = faqItems
@@ -419,14 +421,89 @@ const faqMainEntity = faqItems
   }))
   .filter((q) => q.acceptedAnswer.text);
 
-const faqSchemaData =
-  faqMainEntity.length > 0
-    ? {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        mainEntity: faqMainEntity,
-      }
-    : null;
+const schemaGraph: Record<string, any>[] = [
+  {
+    "@type": "BreadcrumbList",
+    "@id": `${canonicalURL}#breadcrumb`,
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Início",
+        item: `${siteOrigin}/`,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Blog",
+        item: `${siteOrigin}/blog`,
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: post.title,
+      },
+    ],
+  },
+  {
+    "@type": ["MedicalWebPage", "BlogPosting"],
+    "@id": `${canonicalURL}#article`,
+    headline: post.title,
+    description: post.seoDescription,
+    image: post.seoOgImage,
+    url: canonicalURL,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": canonicalURL,
+    },
+    ...(post.publishedAt ? { datePublished: post.publishedAt } : {}),
+    ...(effectiveModifiedAt ? { dateModified: effectiveModifiedAt } : {}),
+    ...(effectiveReviewedAt ? { lastReviewed: effectiveReviewedAt } : {}),
+    inLanguage: post.seoInLanguage,
+    articleSection: post.seoSection,
+    ...(post.seoKeywords.length > 0 ? { keywords: post.seoKeywords } : {}),
+    ...(totalWords > 0 ? { wordCount: totalWords } : {}),
+    medicalAudience: {
+      "@type": "MedicalAudience",
+      audienceType: post.seoMedicalAudience,
+    },
+    ...(post.seoAboutTopic
+      ? {
+          about: {
+            "@type": "Thing",
+            name: post.seoAboutTopic,
+          },
+        }
+      : {}),
+    ...(referenceCitations.length > 0 ? { citation: referenceCitations } : {}),
+    author: authorEntity,
+    reviewedBy: reviewerEntity,
+    publisher: {
+      "@type": "Organization",
+      "@id": `${siteOrigin}/#physician`,
+      name: "Dra. Morgana Motta",
+      logo: {
+        "@type": "ImageObject",
+        url: `${siteOrigin}/apple-touch-icon.png`,
+        width: 180,
+        height: 180,
+      },
+    },
+  },
+];
+
+if (faqMainEntity.length > 0) {
+  schemaGraph.push({
+    "@type": "FAQPage",
+    "@id": `${canonicalURL}#faq`,
+    mainEntity: faqMainEntity,
+  });
+}
+
+const schemaData: Record<string, any> = {
+  "@context": "https://schema.org",
+  "@graph": schemaGraph,
+};
 ---
 
 <Layout
@@ -449,12 +526,6 @@ const faqSchemaData =
     )}
     <meta property="article:section" content={post.seoSection} />
     <script type="application/ld+json" set:html={JSON.stringify(schemaData)} />
-    {faqSchemaData && (
-      <script
-        type="application/ld+json"
-        set:html={JSON.stringify(faqSchemaData)}
-      />
-    )}
   </Fragment>
 
   <main class="post-page">
