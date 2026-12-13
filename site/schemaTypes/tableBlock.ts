@@ -1,5 +1,27 @@
 import {defineArrayMember, defineField, defineType} from 'sanity'
 
+type RichTableCell = {
+  _type?: 'richCell'
+  content?: Array<{
+    _type?: string
+    children?: Array<{text?: string}>
+  }>
+}
+
+type TableCellValue = string | RichTableCell
+
+function cellToPlainText(cell: TableCellValue): string {
+  if (typeof cell === 'string') return cell
+  if (cell && typeof cell === 'object' && Array.isArray(cell.content)) {
+    return cell.content
+      .filter((b) => b?._type === 'block')
+      .map((b) => (b.children || []).map((c) => c.text || '').join(''))
+      .join(' ')
+      .trim()
+  }
+  return ''
+}
+
 export const tableBlock = defineType({
   name: 'tableBlock',
   title: 'Tabela',
@@ -32,15 +54,83 @@ export const tableBlock = defineType({
               name: 'cells',
               title: 'Células',
               type: 'array',
-              of: [defineArrayMember({type: 'text', rows: 2})],
+              description:
+                'Cada célula aceita texto, negrito, itálico e links clicáveis (externos ou internos).',
+              of: [
+                defineArrayMember({
+                  name: 'richCell',
+                  title: 'Célula',
+                  type: 'object',
+                  fields: [
+                    defineField({
+                      name: 'content',
+                      title: 'Conteúdo da célula',
+                      type: 'array',
+                      of: [
+                        defineArrayMember({
+                          type: 'block',
+                          styles: [{title: 'Normal', value: 'normal'}],
+                          lists: [],
+                          marks: {
+                            decorators: [
+                              {title: 'Negrito', value: 'strong'},
+                              {title: 'Itálico', value: 'em'},
+                              {title: 'Sublinhado', value: 'underline'},
+                            ],
+                            annotations: [
+                              {
+                                name: 'link',
+                                type: 'object',
+                                title: 'Link',
+                                fields: [
+                                  {
+                                    name: 'href',
+                                    type: 'url',
+                                    title: 'URL',
+                                    description:
+                                      'URL externa (https://...) ou link interno (/blog/...).',
+                                    validation: (rule) =>
+                                      rule.uri({
+                                        allowRelative: true,
+                                        scheme: ['http', 'https', 'mailto', 'tel'],
+                                      }),
+                                  },
+                                  {
+                                    name: 'blank',
+                                    type: 'boolean',
+                                    title: 'Abrir em nova aba',
+                                    initialValue: true,
+                                  },
+                                ],
+                              },
+                            ],
+                          },
+                        }),
+                      ],
+                    }),
+                  ],
+                  preview: {
+                    select: {content: 'content'},
+                    prepare({content}: {content?: RichTableCell['content']}) {
+                      const text = cellToPlainText({_type: 'richCell', content})
+                      return {
+                        title: text || 'Célula vazia',
+                      }
+                    },
+                  },
+                }),
+              ],
               validation: (rule) => rule.required().min(1),
             }),
           ],
           preview: {
             select: {cells: 'cells'},
-            prepare({cells}: {cells?: string[]}) {
+            prepare({cells}: {cells?: TableCellValue[]}) {
+              const texts = Array.isArray(cells)
+                ? cells.map(cellToPlainText).filter(Boolean)
+                : []
               return {
-                title: Array.isArray(cells) && cells.length > 0 ? cells.join(' | ') : 'Linha vazia',
+                title: texts.length > 0 ? texts.join(' | ') : 'Linha vazia',
               }
             },
           },

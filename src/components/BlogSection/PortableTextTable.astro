@@ -1,19 +1,62 @@
 ---
+import { PortableText } from "astro-portabletext";
+import PortableTextLink from "./PortableTextLink.astro";
+
+interface RichCell {
+  _type: "richCell";
+  content?: any[];
+}
+
+type TableCell = string | RichCell;
+
 interface TableRow {
-  _key?: string
-  cells?: string[]
+  _key?: string;
+  cells?: TableCell[];
 }
 
 interface TableBlockNode {
-  caption?: string
-  headers?: string[]
-  rows?: TableRow[]
+  caption?: string;
+  headers?: string[];
+  rows?: TableRow[];
 }
 
-const { node } = Astro.props as { node: TableBlockNode }
-const headers = Array.isArray(node?.headers) ? node.headers : []
-const rows = Array.isArray(node?.rows) ? node.rows : []
-const caption = typeof node?.caption === 'string' ? node.caption.trim() : ''
+type CellSegment =
+  | { type: "text"; text: string }
+  | { type: "link"; text: string; href: string; external: boolean };
+
+const SAFE_HREF_RE = /^(https?:\/\/|\/|#|mailto:|tel:)/i;
+const MD_LINK_RE = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+
+function parseTextCell(value: string): CellSegment[] {
+  const segments: CellSegment[] = [];
+  let lastIndex = 0;
+  for (const match of value.matchAll(MD_LINK_RE)) {
+    const idx = match.index ?? 0;
+    const label = match[1];
+    const href = match[2];
+    if (!SAFE_HREF_RE.test(href)) continue;
+
+    if (idx > lastIndex) {
+      segments.push({ type: "text", text: value.slice(lastIndex, idx) });
+    }
+    segments.push({
+      type: "link",
+      text: label,
+      href,
+      external: /^https?:\/\//i.test(href),
+    });
+    lastIndex = idx + match[0].length;
+  }
+  if (lastIndex < value.length) {
+    segments.push({ type: "text", text: value.slice(lastIndex) });
+  }
+  return segments;
+}
+
+const { node } = Astro.props as { node: TableBlockNode };
+const headers = Array.isArray(node?.headers) ? node.headers : [];
+const rows = Array.isArray(node?.rows) ? node.rows : [];
+const caption = typeof node?.caption === "string" ? node.caption.trim() : "";
 ---
 
 {
@@ -36,7 +79,30 @@ const caption = typeof node?.caption === 'string' ? node.caption.trim() : ''
               {rows.map((row) => (
                 <tr>
                   {(Array.isArray(row?.cells) ? row.cells : []).map((cell) => (
-                    <td>{cell}</td>
+                    <td>
+                      {typeof cell === "string" ? (
+                        parseTextCell(cell).map((seg) =>
+                          seg.type === "link" ? (
+                            <a
+                              href={seg.href}
+                              target={seg.external ? "_blank" : undefined}
+                              rel={seg.external ? "noopener noreferrer" : undefined}
+                            >
+                              {seg.text}
+                            </a>
+                          ) : (
+                            seg.text
+                          ),
+                        )
+                      ) : cell &&
+                        typeof cell === "object" &&
+                        Array.isArray(cell.content) ? (
+                        <PortableText
+                          value={cell.content}
+                          components={{ mark: { link: PortableTextLink } }}
+                        />
+                      ) : null}
+                    </td>
                   ))}
                 </tr>
               ))}
@@ -47,4 +113,3 @@ const caption = typeof node?.caption === 'string' ? node.caption.trim() : ''
     </figure>
   )
 }
-
