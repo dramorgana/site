@@ -72,8 +72,6 @@ const schema = {
 		{noIndex && <meta name="robots" content="noindex, nofollow" />}
 
 		<!-- SEO / Open Graph -->
-		<meta property="og:title" content={title} />
-		<meta property="og:description" content={description} />
 		<meta property="og:title" content={ogTitle || title} />
 		<meta property="og:description" content={ogDescription || description} />
 		<meta property="og:type" content={ogType} />
@@ -82,8 +80,6 @@ const schema = {
 
 		<!-- Twitter -->
 		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:title" content={title} />
-		<meta name="twitter:description" content={description} />
 		<meta name="twitter:title" content={ogTitle || title} />
 		<meta name="twitter:description" content={ogDescription || description} />
 		<meta name="twitter:image" content={fullOgImage} />

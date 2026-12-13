@@ -73,7 +73,7 @@ export const postType = defineType({
       name: 'category',
       title: 'Categorias (ex: Emagrecimento, Saúde Metabólica, etc.)',
       type: 'array',
-      of: [{type: 'string'}],
+      of: [{type: 'reference', to: [{type: 'category'}]}],
       validation: (Rule: any) => Rule.required().min(1),
     }),
     defineField({
@@ -109,7 +109,15 @@ export const postType = defineType({
               name: 'alt',
               title: 'Descrição da Imagem (Acessibilidade)',
               type: 'string',
+              description:
+                'Texto alternativo para leitores de tela e SEO (não exibido visualmente como legenda).',
               validation: (Rule: any) => Rule.required(),
+            },
+            {
+              name: 'caption',
+              title: 'Legenda da Imagem',
+              type: 'string',
+              description: 'Legenda opcional exibida abaixo da imagem no artigo.',
             },
           ],
         },
@@ -149,7 +157,15 @@ export const postType = defineType({
               name: 'alt',
               title: 'Descrição da Imagem (Acessibilidade)',
               type: 'string',
+              description:
+                'Texto alternativo para leitores de tela e SEO (não exibido visualmente como legenda).',
               validation: (Rule: any) => Rule.required(),
+            },
+            {
+              name: 'caption',
+              title: 'Legenda da Imagem',
+              type: 'string',
+              description: 'Legenda opcional exibida abaixo da imagem no artigo.',
             },
           ],
         },
@@ -169,7 +185,15 @@ export const postType = defineType({
           name: 'alt',
           title: 'Descrição da Imagem (Acessibilidade)',
           type: 'string',
+          description:
+            'Texto alternativo para leitores de tela e SEO (não exibido visualmente como legenda).',
           validation: (Rule: any) => Rule.required(),
+        }),
+        defineField({
+          name: 'caption',
+          title: 'Legenda da Imagem',
+          type: 'string',
+          description: 'Legenda opcional exibida abaixo da imagem de destaque no artigo.',
         }),
       ],
       validation: (Rule: any) => Rule.required(),
@@ -318,7 +342,7 @@ export const postType = defineType({
   preview: {
     select: {
       title: 'title',
-      category: 'category.0',
+      category: 'category.0.title',
       author: 'author.name',
       media: 'image',
     },

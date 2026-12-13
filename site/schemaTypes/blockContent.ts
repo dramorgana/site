@@ -62,6 +62,21 @@ export default defineType({
     defineArrayMember({
       type: 'image',
       options: {hotspot: true},
+      fields: [
+        {
+          name: 'alt',
+          title: 'Descrição da Imagem (Acessibilidade)',
+          type: 'string',
+          description:
+            'Texto alternativo para leitores de tela e SEO (não exibido visualmente como legenda).',
+        },
+        {
+          name: 'caption',
+          title: 'Legenda da Imagem',
+          type: 'string',
+          description: 'Legenda opcional exibida abaixo da imagem.',
+        },
+      ],
     }),
   ],
 })
