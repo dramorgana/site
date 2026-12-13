@@ -11,7 +11,8 @@ const query = `{
     updatedAt,
     readTime,
     description,
-    category,
+    "categoryRefs": category[]->title,
+    "categoryRaw": category,
     image,
     "imageAlt": image.alt,
     "excerptText": pt::text(excerpt),
@@ -61,6 +62,17 @@ const sanityPosts = sanityData.posts.map((post: any) => {
     `${urlFor(post.image).width(800).url()} 800w`
   ].join(', ') : null;
 
+  const resolvedCategories = [
+    ...(Array.isArray(post.categoryRefs)
+      ? post.categoryRefs.filter((c: any) => typeof c === "string" && c.trim())
+      : []),
+    ...(Array.isArray(post.categoryRaw)
+      ? post.categoryRaw.filter((c: any) => typeof c === "string" && c.trim())
+      : typeof post.categoryRaw === "string" && post.categoryRaw.trim()
+        ? [post.categoryRaw.trim()]
+        : []),
+  ];
+
   return {
     ...post,
     slug: post.slug?.current || "#",
@@ -77,7 +89,7 @@ const sanityPosts = sanityData.posts.map((post: any) => {
     authorImage: (sanityData.header?.defaultAuthorAvatar || post.authorImage)
       ? urlFor(sanityData.header?.defaultAuthorAvatar || post.authorImage).width(240).height(240).fit("crop").url()
       : doctorAvatar.src,
-    category: (Array.isArray(post.category) ? post.category[0] : post.category) || "Saúde Metabólica",
+    category: resolvedCategories[0] || "Saúde Metabólica",
     altText: post.imageAlt || post.title
   };
 });

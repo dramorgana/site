@@ -293,6 +293,15 @@
   display: block;
 }
 
+.post-hero-caption {
+  margin-top: 12px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #6b635e;
+  opacity: 0.85;
+  font-style: italic;
+}
+
 /* --- Disclaimer Banner --- */
 .post-disclaimer {
   max-width: 1024px;
@@ -545,6 +554,28 @@
   margin: 32px 0;
   box-shadow: 0 14px 32px rgba(64, 46, 38, 0.1);
   display: block;
+}
+
+.post-figure {
+  margin: 32px 0;
+}
+
+.post-figure img {
+  width: 100%;
+  height: auto;
+  border-radius: 20px;
+  margin: 0;
+  box-shadow: 0 14px 32px rgba(64, 46, 38, 0.1);
+  display: block;
+}
+
+.post-figcaption {
+  margin-top: 12px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #6b635e;
+  opacity: 0.85;
+  font-style: italic;
 }
 
 /* --- Author Bio Card (Bottom) --- */

@@ -17,12 +17,14 @@ const isHome = Astro.url.pathname === "/" || Astro.url.pathname === "";
       {logo.src ? (
         <img
           src={logo.src}
+          srcset={logo.srcset ?? undefined}
           alt={logo.alt}
           class="navbar__logo"
           id="navbar-logo"
-          width="400"
-          height="101"
+          width={logo.width}
+          height={logo.height}
           loading="eager"
+          decoding="sync"
         />
       ) : (
         <Image

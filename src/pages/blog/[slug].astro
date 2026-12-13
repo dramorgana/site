@@ -37,8 +37,15 @@ const postSanity = await sanityClient
     updatedAt,
     medicalReviewedAt,
     readTime,
-    category,
-    excerpt,
+    "categoryRefs": category[]->title,
+    "categoryRaw": category,
+    excerpt[] {
+      ...,
+      _type == "image" => {
+        ...,
+        asset-> { _id, originalFilename, metadata { dimensions } }
+      }
+    },
     "excerptText": pt::text(excerpt),
     content[] {
       ...,
@@ -52,6 +59,7 @@ const postSanity = await sanityClient
       asset-> { _id, originalFilename, metadata { dimensions } }
     },
     "imageAlt": image.alt,
+    "imageCaption": image.caption,
     cta {
       title,
       description
@@ -77,7 +85,7 @@ const postSanity = await sanityClient
         ogTitle,
         ogDescription,
         ogImage,
-        sectionCategory,
+        "sectionCategory": select(sectionCategory._type == "reference" => sectionCategory->title, sectionCategory),
         keywords,
         reviewerName,
         inLanguage
@@ -90,7 +98,7 @@ const postSanity = await sanityClient
         ogTitle,
         ogDescription,
         ogImage,
-        sectionCategory,
+        "sectionCategory": select(sectionCategory._type == "reference" => sectionCategory->title, sectionCategory),
         keywords,
         reviewerName,
         inLanguage
@@ -208,12 +216,24 @@ const parsedKeywords: string[] = Array.isArray(rawKeywords)
         .filter(Boolean)
     : [];
 
-const primaryCategory =
-  (Array.isArray(rawPost.category) ? rawPost.category[0] : rawPost.category) ||
-  "Saúde Metabólica";
-const categoriesList: string[] = Array.isArray(rawPost.category)
-  ? rawPost.category.filter(Boolean)
-  : [primaryCategory];
+const categoriesList: string[] = [
+  ...(Array.isArray(rawPost.categoryRefs)
+    ? rawPost.categoryRefs.filter((c: any) => typeof c === "string" && c.trim())
+    : []),
+  ...(Array.isArray(rawPost.categoryRaw)
+    ? rawPost.categoryRaw.filter((c: any) => typeof c === "string" && c.trim())
+    : typeof rawPost.categoryRaw === "string" && rawPost.categoryRaw.trim()
+      ? [rawPost.categoryRaw.trim()]
+      : []),
+  ...(Array.isArray(rawPost.category)
+    ? rawPost.category.filter((c: any) => typeof c === "string" && c.trim())
+    : typeof rawPost.category === "string" && rawPost.category.trim()
+      ? [rawPost.category.trim()]
+      : []),
+];
+const primaryCategory = categoriesList[0] || "Saúde Metabólica";
+const normalizedCategories: string[] =
+  categoriesList.length > 0 ? Array.from(new Set(categoriesList)) : [primaryCategory];
 
 const fallbackSummary =
   rawPost.excerptText ||
@@ -228,6 +248,12 @@ const post = {
   imageWidth: heroImageAttrs?.width,
   imageHeight: heroImageAttrs?.height,
   imageAlt: rawPost.imageAlt || rawPost.mainImageAlt || rawPost.title,
+  imageCaption:
+    typeof rawPost.imageCaption === "string"
+      ? rawPost.imageCaption.trim()
+      : typeof rawPost.image?.caption === "string"
+        ? rawPost.image.caption.trim()
+        : "",
   description: fallbackSummary,
   disclaimer:
     rawPost.disclaimer ||
@@ -258,7 +284,7 @@ const post = {
     rawPost.authorBio ||
     "Médica formada pela Faculdade Ciências Médicas de Minas Gerais, pós-graduada em Urgência e Emergência pela Faculdade Albert Einstein. Atende no Instituto Bernardo Guimarães, em Belo Horizonte, com foco em emagrecimento e ganho de massa muscular.",
   category: primaryCategory,
-  categories: categoriesList,
+  categories: normalizedCategories,
   ctaTitle:
     rawPost.cta?.title ||
     rawPost.ctaTitle ||
@@ -281,7 +307,10 @@ const post = {
     rawPost.seo?.ogDescription ||
     rawPost.seo?.metaDescription ||
     fallbackSummary,
-  seoSection: rawPost.seo?.sectionCategory || primaryCategory,
+  seoSection:
+    (typeof rawPost.seo?.sectionCategory === "string" &&
+      rawPost.seo.sectionCategory.trim()) ||
+    primaryCategory,
   seoInLanguage: rawPost.seo?.inLanguage || "pt-BR",
   seoKeywords: parsedKeywords,
   seoOgImage: rawPost.seo?.ogImage
@@ -602,6 +631,9 @@ const faqSchemaData =
           loading="eager"
         />
       </div>
+      {post.imageCaption && (
+        <figcaption class="post-hero-caption">{post.imageCaption}</figcaption>
+      )}
     </figure>
 
     <!-- Aviso Médico -->

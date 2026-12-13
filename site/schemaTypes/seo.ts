@@ -68,8 +68,9 @@ export default defineType({
     defineField({
       name: 'sectionCategory',
       title: 'Seção / Categoria SEO',
-      type: 'string',
-      description: 'Ex: Saúde Metabólica',
+      type: 'reference',
+      to: [{type: 'category'}],
+      description: 'Selecione a categoria principal deste conteúdo para o SEO (Ex: Saúde Metabólica).',
     }),
     defineField({
       name: 'keywords',
