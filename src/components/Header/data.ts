@@ -12,18 +12,41 @@ export interface HeaderCta {
 
 export interface HeaderLogo {
   src: string | null;
+  srcset: string | null;
   alt: string;
+  width: number;
+  height: number;
 }
 
 const sanityHeader = await sanityClient
-  .fetch(`*[_type == "headerContent"][0]{ logo, cta }`)
+  .fetch(
+    `*[_type == "headerContent"][0]{
+      logo,
+      "logoDimensions": logo.asset->metadata.dimensions,
+      cta
+    }`,
+  )
   .catch(() => null);
+
+const logoHeight = 101;
+const logoWidth = sanityHeader?.logoDimensions?.aspectRatio
+  ? Math.round(logoHeight * sanityHeader.logoDimensions.aspectRatio)
+  : 400;
 
 export const logo: HeaderLogo = {
   src: sanityHeader?.logo
-    ? urlFor(sanityHeader.logo).width(400).auto("format").url()
+    ? urlFor(sanityHeader.logo).width(800).quality(100).auto("format").url()
+    : null,
+  srcset: sanityHeader?.logo
+    ? [
+        `${urlFor(sanityHeader.logo).width(800).quality(100).auto("format").url()} 1x`,
+        `${urlFor(sanityHeader.logo).width(1200).quality(100).auto("format").url()} 2x`,
+        `${urlFor(sanityHeader.logo).width(1600).quality(100).auto("format").url()} 3x`,
+      ].join(", ")
     : null,
   alt: sanityHeader?.logo?.alt || "Dra. Morgana Motta Logo",
+  width: logoWidth,
+  height: logoHeight,
 };
 
 export const navLinks: NavLink[] = [
