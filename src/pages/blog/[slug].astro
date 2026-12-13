@@ -6,19 +6,25 @@ import PortableTextImage from "../../components/BlogSection/PortableTextImage.as
 import PortableTextHeading from "../../components/BlogSection/PortableTextHeading.astro";
 import PortableTextTable from "../../components/BlogSection/PortableTextTable.astro";
 import Footer from "../../components/Footer/Footer.astro";
-import { sanityClient, urlFor, getSanityImageAttrs } from "../../lib/sanity";
+import {
+  sanityClient,
+  urlFor,
+  getSanityImageAttrs,
+  POST_STATUS_FILTER,
+} from "../../lib/sanity";
 import { fallbackPosts } from "../../components/BlogSection/fallbackPosts";
 import doctorAvatar from "../../assets/About/about-doctor-foto04.jpg";
 import "../../styles/post.css";
 
 export async function getStaticPaths() {
   const sanityPosts = await sanityClient
-    .fetch(`*[_type == "post"]{ "slug": slug.current }`)
-    .catch(() => []);
-  const slugs = new Set<string>([
-    ...sanityPosts.map((p: any) => p.slug).filter(Boolean),
-    ...fallbackPosts.map((p) => p.slug),
-  ]);
+    .fetch(`*[_type == "post"${POST_STATUS_FILTER}]{ "slug": slug.current }`)
+    .catch(() => null);
+  const slugs = new Set<string>(
+    sanityPosts !== null
+      ? sanityPosts.map((p: any) => p.slug).filter(Boolean)
+      : fallbackPosts.map((p) => p.slug),
+  );
   return Array.from(slugs).map((slug) => ({
     params: { slug },
   }));
@@ -29,7 +35,7 @@ const { slug } = Astro.params;
 const postSanity = await sanityClient
   .fetch(
     `
-  *[_type == "post" && slug.current == $slug][0] {
+  *[_type == "post" && slug.current == $slug${POST_STATUS_FILTER}][0] {
     title,
     description,
     summary,
@@ -313,9 +319,9 @@ const post = {
     primaryCategory,
   seoInLanguage: rawPost.seo?.inLanguage || "pt-BR",
   seoKeywords: parsedKeywords,
-  seoOgImage: rawPost.seo?.ogImage
+  seoOgImage: rawPost.seo?.ogImage?.asset
     ? urlFor(rawPost.seo.ogImage).width(1200).height(630).fit("crop").url()
-    : postImageSource
+    : postImageSource?.asset
       ? urlFor(postImageSource).width(1200).url()
       : fallback?.image || DEFAULT_IMAGE,
   seoNoIndex: Boolean(rawPost.seo?.noIndex),

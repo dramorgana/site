@@ -22,6 +22,24 @@ export const postType = defineType({
       validation: (Rule: any) => Rule.required(),
     }),
     defineField({
+      name: 'status',
+      title: 'Status do Artigo',
+      type: 'string',
+      description:
+        'Apenas artigos com status "Aprovado" são exibidos em produção (branch main). Na branch preview, todos os artigos são exibidos.',
+      options: {
+        list: [
+          {title: 'Produção', value: 'producao'},
+          {title: 'Aprovar', value: 'aprovar'},
+          {title: 'Aprovado', value: 'aprovado'},
+        ],
+        layout: 'radio',
+        direction: 'horizontal',
+      },
+      initialValue: 'producao',
+      validation: (Rule: any) => Rule.required(),
+    }),
+    defineField({
       name: 'author',
       title: 'Autora / Autor',
       type: 'reference',
@@ -342,14 +360,21 @@ export const postType = defineType({
   preview: {
     select: {
       title: 'title',
+      status: 'status',
       category: 'category.0.title',
       author: 'author.name',
       media: 'image',
     },
-    prepare({title, category, author, media}) {
+    prepare({title, status, category, author, media}) {
+      const statusLabels: Record<string, string> = {
+        producao: '📝 Produção',
+        aprovar: '🔎 Aprovar',
+        aprovado: '✅ Aprovado',
+      }
+      const statusText = status ? statusLabels[status] || status : 'Sem status'
       return {
         title,
-        subtitle: [category, author].filter(Boolean).join(' • '),
+        subtitle: [statusText, category, author].filter(Boolean).join(' • '),
         media,
       }
     },
