@@ -1,12 +1,13 @@
-import { sanityClient, urlFor } from "../../lib/sanity";
+import { sanityClient, urlFor, POST_STATUS_FILTER } from "../../lib/sanity";
 import { fallbackPosts } from "./fallbackPosts";
 import doctorAvatar from "../../assets/About/about-doctor-foto04.jpg";
 
 // Busca posts e cabeçalho da seção
 const query = `{
-  "posts": *[_type == "post"] | order(publishedAt desc) {
+  "posts": *[_type == "post"${POST_STATUS_FILTER}] | order(publishedAt desc) {
     title,
     slug,
+    status,
     publishedAt,
     updatedAt,
     readTime,
@@ -23,7 +24,7 @@ const query = `{
   "header": *[_type == "blogContent"][0]
 }`;
 
-const sanityData = await sanityClient.fetch(query).catch(() => ({ posts: [], header: null }));
+const sanityData = await sanityClient.fetch(query).catch(() => null);
 
 // Fallbacks para o cabeçalho
 const defaultHeader = {
@@ -47,16 +48,16 @@ const DEFAULT_IMAGE = "https://images.unsplash.com/photo-1512621776951-a57141f2e
 
 // Exporta o cabeçalho processado
 export const header = {
-  kicker: sanityData.header?.kicker || defaultHeader.kicker,
-  title: sanityData.header?.title || defaultHeader.title,
-  description: sanityData.header?.description || defaultHeader.description,
-  viewAllLabel: sanityData.header?.viewAllLabel || defaultHeader.viewAllLabel
+  kicker: sanityData?.header?.kicker || defaultHeader.kicker,
+  title: sanityData?.header?.title || defaultHeader.title,
+  description: sanityData?.header?.description || defaultHeader.description,
+  viewAllLabel: sanityData?.header?.viewAllLabel || defaultHeader.viewAllLabel
 };
 
-// Exporta a lista de posts processada (com fallback local se o Sanity não retornar posts)
-const sanityPosts = sanityData.posts.map((post: any) => {
-  const imageSrc = post.image ? urlFor(post.image).width(800).url() : DEFAULT_IMAGE;
-  const imageSrcset = post.image ? [
+// Exporta a lista de posts processada (usa fallback local apenas se o Sanity estiver indisponível)
+const sanityPosts = (sanityData?.posts || []).map((post: any) => {
+  const imageSrc = post.image?.asset ? urlFor(post.image).width(800).url() : DEFAULT_IMAGE;
+  const imageSrcset = post.image?.asset ? [
     `${urlFor(post.image).width(400).url()} 400w`,
     `${urlFor(post.image).width(600).url()} 600w`,
     `${urlFor(post.image).width(800).url()} 800w`
@@ -86,12 +87,12 @@ const sanityPosts = sanityData.posts.map((post: any) => {
     }).replace('.', ''),
     authorName: post.authorName || "Dra. Morgana Motta",
     authorCrm: post.authorCrm || "CRM-MG 96204",
-    authorImage: (sanityData.header?.defaultAuthorAvatar || post.authorImage)
-      ? urlFor(sanityData.header?.defaultAuthorAvatar || post.authorImage).width(240).height(240).fit("crop").url()
+    authorImage: (sanityData?.header?.defaultAuthorAvatar || post.authorImage)
+      ? urlFor(sanityData?.header?.defaultAuthorAvatar || post.authorImage).width(240).height(240).fit("crop").url()
       : doctorAvatar.src,
     category: resolvedCategories[0] || "Saúde Metabólica",
     altText: post.imageAlt || post.title
   };
 });
 
-export const posts = sanityPosts.length > 0 ? sanityPosts : fallbackPosts;
+export const posts = sanityData !== null ? sanityPosts : fallbackPosts;

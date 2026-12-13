@@ -24,3 +24,4 @@ pnpm-debug.log*
 .idea/
 
 artigos
+src/assets/articles
