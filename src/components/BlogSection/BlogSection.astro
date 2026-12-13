@@ -173,54 +173,157 @@ const totalPosts = allPosts.length;
 </section>
 
 <script>
-  // Client-side pagination logic
+  // Client-side pagination logic with directional slide transition
   document.addEventListener("DOMContentLoaded", () => {
     const grid = document.getElementById("blog-grid");
     if (!grid) return;
 
-    // Read variables from data attributes
-    const limit = parseInt(grid.getAttribute("data-limit") || "6");
-    const total = parseInt(grid.getAttribute("data-total") || "0");
+    const limit = parseInt(grid.getAttribute("data-limit") || "4", 10);
+    const total = parseInt(grid.getAttribute("data-total") || "0", 10);
 
-    const cards = grid.querySelectorAll(".blog-card");
-    const prevBtn = document.getElementById("prev-btn");
-    const nextBtn = document.getElementById("next-btn");
+    const cards = Array.from(grid.querySelectorAll<HTMLElement>(".blog-card"));
+    const prevBtn = document.getElementById("prev-btn") as HTMLButtonElement | null;
+    const nextBtn = document.getElementById("next-btn") as HTMLButtonElement | null;
     const dotsContainer = document.getElementById("pagination-dots");
     if (!dotsContainer) return;
 
-    const dots = dotsContainer.querySelectorAll(".dot");
-    let currentPage = 0;
+    const dots = Array.from(dotsContainer.querySelectorAll<HTMLElement>(".dot"));
     const totalPages = Math.ceil(total / limit);
+    const ANIM_CLASSES = [
+      "slide-out-left",
+      "slide-in-right",
+      "slide-out-right",
+      "slide-in-left",
+    ];
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
 
-    function updatePagination() {
+    let currentPage = 0;
+    let exitTimer: number | null = null;
+    let enterTimer: number | null = null;
+
+    function clearTimers() {
+      if (exitTimer !== null) {
+        window.clearTimeout(exitTimer);
+        exitTimer = null;
+      }
+      if (enterTimer !== null) {
+        window.clearTimeout(enterTimer);
+        enterTimer = null;
+      }
+    }
+
+    function updateControls(page: number) {
+      dots.forEach((dot, index) => {
+        dot.classList.toggle("active", index === page);
+      });
+      if (prevBtn) prevBtn.disabled = page === 0;
+      if (nextBtn) nextBtn.disabled = page >= totalPages - 1;
+    }
+
+    function showPageImmediate(page: number) {
+      const start = page * limit;
+      const end = start + limit;
       cards.forEach((card, index) => {
-        const start = currentPage * limit;
-        const end = start + limit;
-        card.classList.remove("animate-in"); // Reset animation
-
+        card.classList.remove(...ANIM_CLASSES);
         if (index >= start && index < end) {
           card.classList.remove("hidden");
-          // Trigger reflow to restart animation
-          // @ts-ignore
-          void card.offsetWidth;
-          card.classList.add("animate-in");
         } else {
           card.classList.add("hidden");
         }
       });
+      updateControls(page);
+    }
 
-      dots.forEach((dot, index) => {
-        dot.classList.toggle("active", index === currentPage);
+    function transitionToPage(nextPage: number) {
+      if (nextPage === currentPage || nextPage < 0 || nextPage >= totalPages) {
+        return;
+      }
+
+      const direction = nextPage > currentPage ? "next" : "prev";
+      const prevStart = currentPage * limit;
+      const prevEnd = prevStart + limit;
+      const nextStart = nextPage * limit;
+      const nextEnd = nextStart + limit;
+
+      clearTimers();
+      currentPage = nextPage;
+      updateControls(currentPage);
+
+      if (prefersReducedMotion) {
+        showPageImmediate(currentPage);
+        scrollToTop();
+        return;
+      }
+
+      const outClass = direction === "next" ? "slide-out-left" : "slide-out-right";
+      const inClass = direction === "next" ? "slide-in-right" : "slide-in-left";
+
+      // 1. Anima saída dos cards visíveis atuais
+      let outgoingCount = 0;
+      cards.forEach((card, index) => {
+        card.classList.remove(...ANIM_CLASSES);
+        if (index >= prevStart && index < prevEnd && !card.classList.contains("hidden")) {
+          outgoingCount++;
+          void card.offsetWidth;
+          card.classList.add(outClass);
+        }
       });
 
-      if (prevBtn) (prevBtn as HTMLButtonElement).disabled = currentPage === 0;
-      if (nextBtn) (nextBtn as HTMLButtonElement).disabled = currentPage === totalPages - 1;
+      const exitDuration = outgoingCount > 0 ? 420 + Math.max(0, outgoingCount - 1) * 55 : 0;
+
+      // 2. Troca os cards, anima altura suavemente e anima entrada da nova página
+      exitTimer = window.setTimeout(() => {
+        exitTimer = null;
+        if (!grid) return;
+
+        // Captura a altura atual antes da troca para transicionar suavemente
+        const startHeight = grid.getBoundingClientRect().height;
+        let incomingCount = 0;
+
+        cards.forEach((card, index) => {
+          card.classList.remove(...ANIM_CLASSES);
+          if (index >= nextStart && index < nextEnd) {
+            incomingCount++;
+            card.classList.remove("hidden");
+          } else {
+            card.classList.add("hidden");
+          }
+        });
+
+        // Mede a nova altura natural e anima da altura anterior até a nova
+        grid.style.transition = "none";
+        grid.style.height = "auto";
+        const targetHeight = grid.getBoundingClientRect().height;
+        grid.style.height = `${startHeight}px`;
+        void grid.offsetHeight;
+        grid.style.transition = "";
+        grid.style.height = `${targetHeight}px`;
+
+        // Dispara a entrada deslizante dos novos cards
+        cards.forEach((card, index) => {
+          if (index >= nextStart && index < nextEnd) {
+            void card.offsetWidth;
+            card.classList.add(inClass);
+          }
+        });
+
+        scrollToTop();
+
+        const enterDuration = Math.max(660 + Math.max(0, incomingCount - 1) * 75, 1100);
+        enterTimer = window.setTimeout(() => {
+          enterTimer = null;
+          grid.style.height = "";
+          cards.forEach((card) => card.classList.remove(...ANIM_CLASSES));
+        }, enterDuration);
+      }, exitDuration);
     }
 
     function scrollToTop() {
       const section = document.getElementById("blog");
       if (section) {
-        const offset = 80; // Buffer for potential sticky site header
+        const offset = 80;
         const bodyRect = document.body.getBoundingClientRect().top;
         const elementRect = section.getBoundingClientRect().top;
         const elementPosition = elementRect - bodyRect;
@@ -236,9 +339,7 @@ const totalPosts = allPosts.length;
     if (prevBtn) {
       prevBtn.addEventListener("click", () => {
         if (currentPage > 0) {
-          currentPage--;
-          updatePagination();
-          scrollToTop();
+          transitionToPage(currentPage - 1);
         }
       });
     }
@@ -246,25 +347,21 @@ const totalPosts = allPosts.length;
     if (nextBtn) {
       nextBtn.addEventListener("click", () => {
         if (currentPage < totalPages - 1) {
-          currentPage++;
-          updatePagination();
-          scrollToTop();
+          transitionToPage(currentPage + 1);
         }
       });
     }
 
     dots.forEach((dot) => {
       dot.addEventListener("click", () => {
-        const newPage = parseInt(dot.getAttribute("data-page") || "0");
+        const newPage = parseInt(dot.getAttribute("data-page") || "0", 10);
         if (newPage !== currentPage) {
-          currentPage = newPage;
-          updatePagination();
-          scrollToTop();
+          transitionToPage(newPage);
         }
       });
     });
 
-    // Initial update
-    updatePagination();
+    // Estado inicial (sem animação de entrada/saída)
+    showPageImmediate(currentPage);
   });
 </script>

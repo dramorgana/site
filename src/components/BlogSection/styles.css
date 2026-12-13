@@ -19,6 +19,7 @@
 .blog-section {
   padding: 120px 0;
   background-color: var(--b-primary);
+  overflow-x: clip;
 }
 
 .blog-page-section {
@@ -69,15 +70,17 @@
   min-height: 400px;
   overflow: visible;
   padding-bottom: 100px;
+  transition: height 1.05s cubic-bezier(0.45, 0.05, 0.25, 1);
 }
 
 .blog-card {
+  --card-scale: calc(1 - ((2 - var(--index)) * 0.02));
   position: sticky;
   top: calc(100px + (var(--index) * 5px));
   z-index: calc(var(--index) + 1);
   margin-bottom: 20px;
   transform-origin: top center;
-  transform: scale(calc(1 - ((2 - var(--index)) * 0.02)));
+  transform: scale(var(--card-scale));
   background: linear-gradient(to bottom, #fff, var(--b-primary-soft));
   border-radius: 20px;
   overflow: hidden;
@@ -103,18 +106,82 @@
   visibility: hidden;
 }
 
-.blog-card.animate-in {
-  animation: fadeIn 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+.blog-card.slide-out-left {
+  animation: blogSlideOutLeft 0.42s cubic-bezier(0.32, 0.08, 0.24, 1) calc(var(--index, 0) * 55ms) forwards;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 
-@keyframes fadeIn {
+.blog-card.slide-in-right {
+  animation: blogSlideInRight 0.65s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--index, 0) * 75ms) both;
+  will-change: transform, opacity;
+}
+
+.blog-card.slide-out-right {
+  animation: blogSlideOutRight 0.42s cubic-bezier(0.32, 0.08, 0.24, 1) calc(var(--index, 0) * 55ms) forwards;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.blog-card.slide-in-left {
+  animation: blogSlideInLeft 0.65s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--index, 0) * 75ms) both;
+  will-change: transform, opacity;
+}
+
+@keyframes blogSlideOutLeft {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(var(--card-scale, 1));
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-48px) scale(var(--card-scale, 1));
+  }
+}
+
+@keyframes blogSlideInRight {
   from {
     opacity: 0;
-    transform: translateY(5px);
+    transform: translateX(48px) scale(var(--card-scale, 1));
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateX(0) scale(var(--card-scale, 1));
+  }
+}
+
+@keyframes blogSlideOutRight {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(var(--card-scale, 1));
+  }
+  to {
+    opacity: 0;
+    transform: translateX(48px) scale(var(--card-scale, 1));
+  }
+}
+
+@keyframes blogSlideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-48px) scale(var(--card-scale, 1));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(var(--card-scale, 1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blog-grid {
+    transition: none !important;
+  }
+
+  .blog-card.slide-out-left,
+  .blog-card.slide-in-right,
+  .blog-card.slide-out-right,
+  .blog-card.slide-in-left {
+    animation: none !important;
   }
 }
 
@@ -966,7 +1033,12 @@
     display: block;
   }
 
-  .blog-section,
+  .blog-section {
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+    display: block !important;
+  }
+
   .blog-container,
   .blog-content-area {
     overflow: visible !important;
@@ -981,11 +1053,11 @@
   }
 
   .blog-section .blog-card {
+    --card-scale: 1;
     position: sticky !important;
     top: calc(5px + (var(--index) * 5px)) !important;
     z-index: calc(var(--index) + 100) !important;
     margin-bottom: 24px;
-    transform: none !important;
     height: auto;
     min-height: 220px;
   }
