@@ -897,3 +897,13 @@
 .post-table td + td {
   border-left: 1px solid var(--p-border);
 }
+
+.post-content .post-table td p {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.post-content .post-table td p + p {
+  margin-top: 8px;
+}
