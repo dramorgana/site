@@ -8,8 +8,8 @@ const defaultContent = {
 	title: "Localização e Contato",
 	subtitle: "Agende sua visita em nosso espaço dedicado ao seu bem-estar e saúde metabólica.",
 	address: {
-		full: "Avenida Barbacena 600, Barro Preto - BH/MG",
-		short: "Barro Preto, Belo Horizonte",
+		full: "Av. Barbacena, 600 - Sl 105 - Santo Agostinho, Belo Horizonte - MG",
+		short: "Santo Agostinho, Belo Horizonte",
 	},
 	whatsapp: {
 		number: "5531989067668",

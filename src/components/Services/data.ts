@@ -47,23 +47,27 @@ const defaultContent: {
 			name: "Tratamento para Ganho de Massa Muscular",
 			text: "Acompanhamento médico para ganho de massa magra, unindo avaliação clínica, hábitos alimentares, ação conjunta com educador físico e quando indicado, suplementação orientada.",
 			icon: "muscle",
+			href: "/tratamentos/ganho-de-massa-muscular",
 		},
 
 		{
 			name: "Suplementação Orientada",
 			text: "Orientação médica sobre o uso de suplementos dentro de um plano individualizado, evitando uso desnecessário e inadequado",
 			icon: "flask",
+			href: "/tratamentos/suplementacao-orientada",
 		},
 		{
 			name: "Tratamento de Deficiências Vitamínicas",
 			text: "Avaliação laboratorial associado à clínica do paciente para reposição de vitaminas e minerais, sempre com acompanhamento médico e respeitando a individualidade do paciente.",
 			icon: "pill",
+			href: "/tratamentos/deficiencias-vitaminicas",
 		},
 
 		{
 			name: "Tratamento de Obesidade e Sobrepeso",
 			text: "Acompanhamento médico para obesidade e sobrepeso com foco em saúde metabólica, emagrecimento saudável e manutenção de resultados a lingo prazo . Avaliação de resultados laboratoriais e existência de doenças crônicas associadas para tratamento adequado.",
 			icon: "clock",
+			href: "/tratamentos/obesidade-e-sobrepeso",
 		},
 	],
 };
@@ -85,6 +89,12 @@ const DEFAULT_SERVICE_LINKS: Record<string, string> = {
 	"emagrecimento saudavel baseado na ciencia": "/tratamentos/emagrecimento-saudavel",
 	"terapia de reposição hormonal": "/tratamentos/terapia-de-reposicao-hormonal",
 	"terapia de reposicao hormonal": "/tratamentos/terapia-de-reposicao-hormonal",
+	"tratamento para ganho de massa muscular": "/tratamentos/ganho-de-massa-muscular",
+	"suplementação orientada": "/tratamentos/suplementacao-orientada",
+	"suplementacao orientada": "/tratamentos/suplementacao-orientada",
+	"tratamento de obesidade e sobrepeso": "/tratamentos/obesidade-e-sobrepeso",
+	"tratamento de deficiências vitamínicas": "/tratamentos/deficiencias-vitaminicas",
+	"tratamento de deficiencias vitaminicas": "/tratamentos/deficiencias-vitaminicas",
 };
 
 const baseServices = (sanityData?.services?.map((s: any) => {

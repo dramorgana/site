@@ -12,8 +12,8 @@ const defaultContent = {
 		bio: "Tratamento individualizado com acompanhamento de perto em cada etapa da sua evolução.",
 	},
 	address: {
-		street: "Avenida Barbacena, 600",
-		neighborhood: "Barro Preto",
+		street: "Avenida Barbacena, 600 - Sl 105",
+		neighborhood: "Santo Agostinho",
 		cityState: "Belo Horizonte/MG",
 		cep: "30180-060",
 	},
