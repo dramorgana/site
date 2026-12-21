@@ -2,7 +2,21 @@ import { sanityClient } from "../../lib/sanity";
 import type { ServiceItem, ServicesContent } from "./types";
 
 // Busca os dados no Sanity
-const sanityData = await sanityClient.fetch(`*[_type == "servicesContent"][0]`).catch(() => null);
+const sanityData = await sanityClient
+	.fetch(
+		`*[_type == "servicesContent"][0]{
+			kicker,
+			title,
+			description,
+			services[]{
+				name,
+				text,
+				icon,
+				"pageSlug": page->slug.current
+			}
+		}`
+	)
+	.catch(() => null);
 //const sanityData = null;
 // Valores de fallback
 const defaultContent: {
@@ -20,11 +34,13 @@ const defaultContent: {
 			name: "Emagrecimento Saudável Baseado na Ciência",
 			text: "Acompanhamento médico individualizado para emagrecimento, com avaliação de hábitos, exames e histórico completo antes de qualquer indicação de tratamento.",
 			icon: "heart",
+			href: "/tratamentos/emagrecimento-saudavel",
 		},
 		{
 			name: "Terapia de Reposição Hormonal",
 			text: "Avaliação e acompanhamento médico de alterações hormonais que podem interferir no peso e na composição corporal, sempre a partir de exames laboratoriais e queixas do paciente.",
 			icon: "hormone",
+			href: "/tratamentos/terapia-de-reposicao-hormonal",
 		},
 
 		{
@@ -64,11 +80,25 @@ const EXCLUDED_SERVICES = [
 	"atendimento online",
 ];
 
-const baseServices = (sanityData?.services?.map((s: any) => ({
-	name: String(s.name || ""),
-	text: String(s.text || ""),
-	icon: String(s.icon || ""),
-})) || defaultContent.services) as ServiceItem[];
+const DEFAULT_SERVICE_LINKS: Record<string, string> = {
+	"emagrecimento saudável baseado na ciência": "/tratamentos/emagrecimento-saudavel",
+	"emagrecimento saudavel baseado na ciencia": "/tratamentos/emagrecimento-saudavel",
+	"terapia de reposição hormonal": "/tratamentos/terapia-de-reposicao-hormonal",
+	"terapia de reposicao hormonal": "/tratamentos/terapia-de-reposicao-hormonal",
+};
+
+const baseServices = (sanityData?.services?.map((s: any) => {
+	const name = String(s.name || "");
+	const href = s.pageSlug
+		? `/tratamentos/${s.pageSlug}`
+		: DEFAULT_SERVICE_LINKS[name.trim().toLowerCase()];
+	return {
+		name,
+		text: String(s.text || ""),
+		icon: String(s.icon || ""),
+		...(href ? { href } : {}),
+	};
+}) || defaultContent.services) as ServiceItem[];
 
 const filteredServices = baseServices.filter(
 	(s) => !EXCLUDED_SERVICES.includes(s.name.trim().toLowerCase())

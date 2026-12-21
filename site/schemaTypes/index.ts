@@ -9,6 +9,7 @@ import contactContent from './contactContent'
 import faqContent from './faqContent'
 import pillarsContent from './pillarsContent'
 import servicesContent from './servicesContent'
+import servicePage from './servicePage'
 import testimonialsContent from './testimonialsContent'
 import footerContent from './footerContent'
 import parallaxCTAContent from './parallaxCTAContent'
@@ -32,6 +33,7 @@ export const schemaTypes = [
   faqContent,
   pillarsContent,
   servicesContent,
+  servicePage,
   testimonialsContent,
   footerContent,
   parallaxCTAContent,

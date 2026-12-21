@@ -1,0 +1,1370 @@
+---
+import { Image } from "astro:assets";
+import Layout from "../../layouts/Layout.astro";
+import Footer from "../../components/Footer/Footer.astro";
+import { PortableText } from "astro-portabletext";
+import PortableTextImage from "../../components/BlogSection/PortableTextImage.astro";
+import PortableTextHeading from "../../components/BlogSection/PortableTextHeading.astro";
+import PortableTextTable from "../../components/BlogSection/PortableTextTable.astro";
+import PortableTextLink from "../../components/BlogSection/PortableTextLink.astro";
+import {
+  sanityClient,
+  urlFor,
+  getSanityImageAttrs,
+} from "../../lib/sanity";
+import { fallbackServicePages } from "../../data/servicePages";
+import { posts as blogPosts } from "../../components/BlogSection/data";
+import doctorAvatar from "../../assets/About/about-doctor-foto04.jpg";
+import "../../styles/post.css";
+import "../../styles/service-page.css";
+
+export async function getStaticPaths() {
+  const sanityPages = await sanityClient
+    .fetch(`*[_type == "servicePage" && defined(slug.current)]{ "slug": slug.current }`)
+    .catch(() => null);
+
+  const slugs = new Set<string>(fallbackServicePages.map((page) => page.slug));
+  if (Array.isArray(sanityPages)) {
+    for (const page of sanityPages) {
+      if (page?.slug) slugs.add(page.slug);
+    }
+  }
+
+  return Array.from(slugs).map((slug) => ({
+    params: { slug },
+  }));
+}
+
+const { slug } = Astro.params;
+const sanityDoc = await sanityClient
+  .fetch(
+    `*[_type == "servicePage" && slug.current == $slug][0]{
+      ...,
+      "slug": slug.current,
+      author->{
+        name,
+        crm,
+        image{
+          asset->{ _id, url, originalFilename, metadata { dimensions } }
+        }
+      },
+      heroImage{
+        ...,
+        asset->{ _id, url, originalFilename, metadata { dimensions } }
+      },
+      seo->{
+        metaTitle,
+        metaDescription,
+        canonicalUrl,
+        noIndex,
+        ogTitle,
+        ogDescription,
+        ogImage{
+          asset->{ _id, url, originalFilename, metadata { dimensions } }
+        },
+        "sectionCategory": sectionCategory->title,
+        keywords,
+        reviewerName,
+        reviewerCrm,
+        reviewerUrl,
+        aboutTopic,
+        medicalAudience,
+        inLanguage
+      }
+    }`,
+    { slug },
+  )
+  .catch(() => null);
+
+const fallback = fallbackServicePages.find((p) => p.slug === slug);
+const raw: any = sanityDoc || fallback;
+
+if (!raw) {
+  return Astro.redirect("/#servicos");
+}
+
+const title = raw.title || fallback?.title || "";
+const subtitle = raw.subtitle || fallback?.subtitle || "";
+const doctorName = sanityDoc?.author?.name || "Dra. Morgana Motta";
+const doctorFocus =
+  raw.doctorFocus || "Emagrecimento e Ganho de Massa Muscular";
+const doctorCrm = sanityDoc?.author?.crm || "CRM-MG 96204";
+const sanityDoctorAvatar = sanityDoc?.author?.image?.asset
+  ? getSanityImageAttrs(sanityDoc.author.image, 112, "dra-morgana-motta")
+  : null;
+const publishedAtIso = raw.publishedAt || fallback?.publishedAt || "";
+const updatedAtIso = raw.updatedAt || fallback?.updatedAt || "";
+const medicalReviewedAtIso =
+  raw.medicalReviewedAt || updatedAtIso || publishedAtIso || "";
+const updatedAtFormatted = updatedAtIso
+  ? new Intl.DateTimeFormat("pt-BR", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${updatedAtIso}T00:00:00Z`))
+  : "";
+const ctaText = raw.ctaText || fallback?.ctaText || "Agendar avaliação";
+const secondaryCtaText =
+  raw.secondaryCtaText ?? fallback?.secondaryCtaText ?? "Conhecer o método";
+const secondaryCtaHref =
+  raw.secondaryCtaHref || fallback?.secondaryCtaHref || "#metodo";
+const heroHighlights =
+  (Array.isArray(raw.heroHighlights) && raw.heroHighlights.length > 0
+    ? raw.heroHighlights
+    : fallback?.heroHighlights) || [];
+const sanityHeroImgAttrs = sanityDoc?.heroImage?.asset
+  ? getSanityImageAttrs(sanityDoc.heroImage, 960, slug)
+  : null;
+const localHeroImage = !sanityHeroImgAttrs ? fallback?.heroImage : undefined;
+const heroImgAlt =
+  sanityDoc?.heroImage?.alt || raw.heroImageAlt || fallback?.heroImageAlt || title;
+const heroImgCaption =
+  sanityDoc?.heroImage?.caption ||
+  raw.heroImageCaption ||
+  fallback?.heroImageCaption ||
+  "";
+const whatsappMessage =
+  raw.whatsappMessage ||
+  fallback?.whatsappMessage ||
+  `Olá Dra. Morgana, gostaria de agendar uma avaliação sobre ${title}.`;
+const whatsappUrl = `https://wa.me/5531989067668?text=${encodeURIComponent(whatsappMessage)}`;
+
+const highlightsTitle =
+  raw.highlightsTitle || fallback?.highlightsTitle || "Pilares do acompanhamento";
+const highlightsSubtitle =
+  raw.highlightsSubtitle ?? fallback?.highlightsSubtitle ?? "";
+const highlights =
+  (Array.isArray(raw.highlights) && raw.highlights.length > 0
+    ? raw.highlights
+    : fallback?.highlights) || [];
+const referencesIntro =
+  raw.referencesIntro ?? fallback?.referencesIntro ?? "";
+const references =
+  (Array.isArray(raw.references) && raw.references.length > 0
+    ? raw.references
+    : fallback?.references) || [];
+const aboutSection = raw.aboutSection || fallback?.aboutSection;
+const indicatedForSection =
+  raw.indicatedForSection || fallback?.indicatedForSection;
+const whyMedicalSection = raw.whyMedicalSection || fallback?.whyMedicalSection;
+
+const stepsTitle = raw.stepsTitle || fallback?.stepsTitle || "Como funciona";
+const stepsSubtitle = raw.stepsSubtitle ?? fallback?.stepsSubtitle ?? "";
+const steps =
+  (Array.isArray(raw.steps) && raw.steps.length > 0
+    ? raw.steps
+    : fallback?.steps) || [];
+const stepsMedicalNote = raw.stepsMedicalNote || fallback?.stepsMedicalNote;
+
+const bodyBlocks = Array.isArray(raw.body) ? raw.body : fallback?.body || [];
+const faqItems =
+  (Array.isArray(raw.faq) && raw.faq.length > 0
+    ? raw.faq
+    : fallback?.faq) || [];
+const locationSection = raw.locationSection || fallback?.locationSection;
+
+const ctaBox = raw.ctaBox || fallback?.ctaBox;
+const disclaimer = raw.disclaimer || fallback?.disclaimer || "";
+
+const relatedPosts = blogPosts.slice(0, 3).map((p: any) => ({
+  title: p.title,
+  slug: p.slug,
+  category: p.category,
+  image: p.image,
+}));
+
+const rawKeywords = sanityDoc?.seo?.keywords ?? fallback?.seo?.keywords;
+const parsedKeywords: string[] = Array.isArray(rawKeywords)
+  ? rawKeywords
+  : typeof rawKeywords === "string"
+    ? rawKeywords
+        .split(",")
+        .map((k: string) => k.trim())
+        .filter(Boolean)
+    : [];
+
+const seoTitle =
+  sanityDoc?.seo?.metaTitle || fallback?.seo?.metaTitle || `${title} | Dra. Morgana Motta`;
+const seoDescription =
+  sanityDoc?.seo?.metaDescription || fallback?.seo?.metaDescription || subtitle;
+const seoOgTitle =
+  sanityDoc?.seo?.ogTitle || fallback?.seo?.ogTitle || seoTitle;
+const seoOgDescription =
+  sanityDoc?.seo?.ogDescription || fallback?.seo?.ogDescription || seoDescription;
+const seoOgImage = sanityDoc?.seo?.ogImage?.asset
+  ? urlFor(sanityDoc.seo.ogImage).width(1200).height(630).fit("crop").auto("format").url()
+  : sanityDoc?.heroImage?.asset
+    ? urlFor(sanityDoc.heroImage).width(1200).height(630).fit("crop").auto("format").url()
+    : "/images/about/about.jpeg";
+const seoNoIndex = Boolean(sanityDoc?.seo?.noIndex ?? false);
+const seoAboutTopic =
+  sanityDoc?.seo?.aboutTopic || fallback?.seo?.aboutTopic || title;
+const seoMedicalAudience = sanityDoc?.seo?.medicalAudience || "Patient";
+const seoInLanguage = sanityDoc?.seo?.inLanguage || "pt-BR";
+const areaServedName = raw.areaServed || "Belo Horizonte";
+const breadcrumbParentLabel = raw.breadcrumbParentLabel || "Tratamentos";
+
+const siteOrigin = (
+  Astro.site?.toString() || "https://www.dramorganamotta.com.br"
+).replace(/\/$/, "");
+const canonicalURL =
+  sanityDoc?.seo?.canonicalUrl ||
+  new URL(Astro.url.pathname, `${siteOrigin}/`).toString();
+
+const reviewerName = sanityDoc?.seo?.reviewerName || doctorName;
+const reviewerCrm = sanityDoc?.seo?.reviewerCrm || doctorCrm;
+const reviewerUrl = sanityDoc?.seo?.reviewerUrl || `${siteOrigin}/#about`;
+const isDefaultPhysician = reviewerCrm === "CRM-MG 96204";
+
+const breadcrumbSchemaData = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "@id": `${canonicalURL}#breadcrumb`,
+  itemListElement: [
+    {
+      "@type": "ListItem",
+      position: 1,
+      name: "Início",
+      item: `${siteOrigin}/`,
+    },
+    {
+      "@type": "ListItem",
+      position: 2,
+      name: breadcrumbParentLabel,
+      item: `${siteOrigin}/#servicos`,
+    },
+    {
+      "@type": "ListItem",
+      position: 3,
+      name: title,
+      item: canonicalURL,
+    },
+  ],
+};
+
+const serviceSchemaData = {
+  "@context": "https://schema.org",
+  "@type": ["MedicalWebPage", "Service"],
+  "@id": `${canonicalURL}#service`,
+  name: title,
+  headline: title,
+  description: seoDescription,
+  url: canonicalURL,
+  inLanguage: seoInLanguage,
+  ...(publishedAtIso ? { datePublished: publishedAtIso } : {}),
+  ...(updatedAtIso ? { dateModified: updatedAtIso } : {}),
+  ...(medicalReviewedAtIso ? { lastReviewed: medicalReviewedAtIso } : {}),
+  breadcrumb: {
+    "@id": `${canonicalURL}#breadcrumb`,
+  },
+  ...(parsedKeywords.length > 0 ? { keywords: parsedKeywords } : {}),
+  medicalAudience: {
+    "@type": "MedicalAudience",
+    audienceType: seoMedicalAudience,
+  },
+  about: {
+    "@type": "Thing",
+    name: seoAboutTopic,
+  },
+  provider: {
+    "@type": ["Person", "Physician"],
+    "@id": `${siteOrigin}/#physician`,
+    name: doctorName,
+    identifier: doctorCrm,
+    url: `${siteOrigin}/#about`,
+  },
+  reviewedBy: {
+    "@type": ["Person", "Physician"],
+    ...(isDefaultPhysician ? { "@id": `${siteOrigin}/#physician` } : {}),
+    name: reviewerName,
+    identifier: reviewerCrm,
+    url: reviewerUrl,
+  },
+  areaServed: {
+    "@type": "City",
+    name: areaServedName,
+  },
+  ...(references.length > 0
+    ? {
+        citation: references.map((ref: any) => ({
+          "@type": "CreativeWork",
+          name: ref.title,
+          publisher: {
+            "@type": "Organization",
+            name: ref.publisher,
+          },
+          url: ref.url,
+        })),
+      }
+    : {}),
+};
+
+function extractFaqAnswerText(answer: unknown): string {
+  if (typeof answer === "string") {
+    return answer.trim();
+  }
+  if (Array.isArray(answer)) {
+    return answer
+      .filter((block: any) => block?._type === "block" && Array.isArray(block.children))
+      .map((block: any) =>
+        block.children.map((child: any) => child?.text || "").join("")
+      )
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  return "";
+}
+
+const faqMainEntity = faqItems
+  .map((item: any) => {
+    const question = typeof item?.question === "string" ? item.question.trim() : "";
+    const answerText = extractFaqAnswerText(item?.answer);
+    if (!question || !answerText) return null;
+    return {
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: answerText,
+      },
+    };
+  })
+  .filter(Boolean);
+
+const faqSchemaData =
+  faqMainEntity.length > 0
+    ? {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "@id": `${canonicalURL}#faq`,
+        url: canonicalURL,
+        inLanguage: seoInLanguage,
+        mainEntity: faqMainEntity,
+      }
+    : null;
+---
+
+<Layout
+  title={seoTitle}
+  description={seoDescription}
+  ogTitle={seoOgTitle}
+  ogDescription={seoOgDescription}
+  ogImage={seoOgImage}
+  canonicalURL={canonicalURL}
+  keywords={parsedKeywords}
+  noIndex={seoNoIndex}
+>
+  <Fragment slot="head">
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify(breadcrumbSchemaData)}
+    />
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify(serviceSchemaData)}
+    />
+    {faqSchemaData && (
+      <script
+        type="application/ld+json"
+        set:html={JSON.stringify(faqSchemaData)}
+      />
+    )}
+  </Fragment>
+
+  <main class="service-page">
+    <div class="service-page__container">
+      <!-- Topbar -->
+      <div class="service-topbar">
+        <nav aria-label="Breadcrumb" class="service-breadcrumb">
+          <ol>
+            <li>
+              <a href="/">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="15"
+                  height="15"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+                  <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                </svg>
+                <span>Início</span>
+              </a>
+            </li>
+            <li class="service-breadcrumb__sep" aria-hidden="true">›</li>
+            <li><a href="/#servicos">{breadcrumbParentLabel}</a></li>
+            <li class="service-breadcrumb__sep" aria-hidden="true">›</li>
+            <li class="service-breadcrumb__current" aria-current="page">
+              <span>{title}</span>
+            </li>
+          </ol>
+        </nav>
+
+        <a href="/#servicos" class="service-back-btn">
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m12 19-7-7 7-7" />
+            <path d="M19 12H5" />
+          </svg>
+          <span>Todas as especialidades</span>
+        </a>
+      </div>
+
+      <!-- Hero -->
+      <header class="service-hero">
+        <div class="service-hero__doctor">
+          <div class="service-hero__doctor-profile">
+            <div class="service-hero__doctor-avatar">
+              {sanityDoctorAvatar ? (
+                <img
+                  src={sanityDoctorAvatar.src}
+                  alt={doctorName}
+                  width={sanityDoctorAvatar.width || 112}
+                  height={sanityDoctorAvatar.height || 112}
+                  loading="eager"
+                />
+              ) : (
+                <Image
+                  src={doctorAvatar}
+                  alt={doctorName}
+                  width={112}
+                  height={112}
+                  format="webp"
+                  quality={85}
+                  loading="eager"
+                />
+              )}
+            </div>
+            <div class="service-hero__doctor-info">
+              <span class="service-hero__doctor-name">{doctorName}</span>
+              <span class="service-hero__doctor-focus">{doctorFocus}</span>
+              <span class="service-hero__doctor-crm">{doctorCrm}</span>
+            </div>
+          </div>
+
+          {updatedAtFormatted && (
+            <div class="service-hero__updated">
+              <svg
+                viewBox="0 0 24 24"
+                width="13"
+                height="13"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              <span>
+                Atualizado em{" "}
+                <time datetime={updatedAtIso}>{updatedAtFormatted}</time>
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div class="service-hero__content">
+          <h1 class="service-hero__title">{title}</h1>
+          <p class="service-hero__subtitle">{subtitle}</p>
+
+          <div class="service-hero__actions">
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="service-hero__btn"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="17"
+                height="17"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                <line x1="16" x2="16" y1="2" y2="6" />
+                <line x1="8" x2="8" y1="2" y2="6" />
+                <line x1="3" x2="21" y1="10" y2="10" />
+              </svg>
+              <span>{ctaText}</span>
+              <svg
+                class="service-hero__btn-arrow"
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </a>
+
+            {secondaryCtaText && (
+              <a href={secondaryCtaHref} class="service-hero__btn-secondary">
+                {secondaryCtaText}
+              </a>
+            )}
+          </div>
+
+          {heroHighlights.length > 0 && (
+            <ul class="service-hero__highlights" aria-label="Diferenciais do acompanhamento">
+              {heroHighlights.map((item, idx) => (
+                <>
+                  {idx > 0 && (
+                    <li class="service-hero__highlight-sep" aria-hidden="true">•</li>
+                  )}
+                  <li class="service-hero__highlight-item">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    <span>{item}</span>
+                  </li>
+                </>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {(sanityHeroImgAttrs || localHeroImage) && (
+          <figure class="service-hero__media">
+            <div class="service-hero__image-wrap">
+              {sanityHeroImgAttrs ? (
+                <img
+                  src={sanityHeroImgAttrs.src}
+                  alt={heroImgAlt}
+                  width={sanityHeroImgAttrs.width || 960}
+                  height={sanityHeroImgAttrs.height || 720}
+                  class="service-hero__image"
+                  loading="eager"
+                  fetchpriority="high"
+                />
+              ) : (
+                localHeroImage && (
+                  <Image
+                    src={localHeroImage}
+                    alt={heroImgAlt}
+                    width={960}
+                    height={720}
+                    format="webp"
+                    quality={85}
+                    class="service-hero__image"
+                    loading="eager"
+                    fetchpriority="high"
+                  />
+                )
+              )}
+            </div>
+            {heroImgCaption && (
+              <figcaption class="service-hero__caption">{heroImgCaption}</figcaption>
+            )}
+          </figure>
+        )}
+      </header>
+
+      <!-- O que é o acompanhamento -->
+      {aboutSection && (
+        <section class="service-about" aria-labelledby="service-about-heading">
+          <h2 id="service-about-heading" class="service-about__title">
+            {aboutSection.title}
+          </h2>
+          <blockquote class="service-about__quote">
+            “{aboutSection.quote}”
+          </blockquote>
+          {aboutSection.columns.length > 0 && (
+            <div class="service-about__columns">
+              {aboutSection.columns.map((text) => (
+                <p class="service-about__text">{text}</p>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      <!-- Para quem é indicado -->
+      {indicatedForSection && (
+        <section
+          class="service-indicated"
+          aria-labelledby="service-indicated-heading"
+        >
+          <div class="service-indicated__grid">
+            <div class="service-indicated__lead">
+              {indicatedForSection.eyebrow && (
+                <span class="service-indicated__eyebrow">
+                  {indicatedForSection.eyebrow}
+                </span>
+              )}
+              <h2 id="service-indicated-heading" class="service-indicated__title">
+                {indicatedForSection.title}
+              </h2>
+              <span class="service-indicated__divider" aria-hidden="true"></span>
+              {indicatedForSection.closingNote && (
+                <p class="service-indicated__closing">
+                  {indicatedForSection.closingNote}
+                </p>
+              )}
+            </div>
+
+            <div class="service-indicated__body">
+              <p class="service-indicated__desc">
+                {indicatedForSection.description}
+              </p>
+
+              {indicatedForSection.profiles &&
+                indicatedForSection.profiles.length > 0 && (
+                  <ul class="service-indicated__profiles">
+                    {indicatedForSection.profiles.map((profile) => (
+                      <li class="service-indicated__profile">
+                        <span class="service-indicated__icon" aria-hidden="true">
+                          {profile.icon === "repeat" && (
+                            <svg
+                              viewBox="0 0 24 24"
+                              width="18"
+                              height="18"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            >
+                              <path d="m17 2 4 4-4 4" />
+                              <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+                              <path d="m7 22-4-4 4-4" />
+                              <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+                            </svg>
+                          )}
+                          {profile.icon === "heart" && (
+                            <svg
+                              viewBox="0 0 24 24"
+                              width="18"
+                              height="18"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            >
+                              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                            </svg>
+                          )}
+                          {profile.icon === "search" && (
+                            <svg
+                              viewBox="0 0 24 24"
+                              width="18"
+                              height="18"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            >
+                              <circle cx="11" cy="11" r="8" />
+                              <path d="m21 21-4.3-4.3" />
+                            </svg>
+                          )}
+                          {profile.icon === "shield" && (
+                            <svg
+                              viewBox="0 0 24 24"
+                              width="18"
+                              height="18"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            >
+                              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                              <path d="m9 12 2 2 4-4" />
+                            </svg>
+                          )}
+                        </span>
+                        <span>{profile.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <!-- Como funciona -->
+      {steps.length > 0 && (
+        <section
+          id="metodo"
+          class="service-section service-how"
+          aria-labelledby="service-how-heading"
+        >
+          <header class="service-how__header">
+            <h2 id="service-how-heading" class="service-how__title">
+              {stepsTitle}
+            </h2>
+            {stepsSubtitle && (
+              <p class="service-how__subtitle">{stepsSubtitle}</p>
+            )}
+          </header>
+
+          <div class="service-timeline">
+            <ol class="service-timeline__list">
+              {steps.map((step: any, index: number) => (
+                <li class="service-timeline__item">
+                  <div class="service-timeline__rail" aria-hidden="true">
+                    <span class="service-timeline__dot"></span>
+                  </div>
+                  <div class="service-timeline__card">
+                    <div class="service-timeline__card-head">
+                      <span class="service-timeline__num">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span class="service-timeline__sep" aria-hidden="true">•</span>
+                      <h3 class="service-timeline__card-title">{step.title}</h3>
+                    </div>
+                    <p class="service-timeline__card-desc">{step.description}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            {stepsMedicalNote && (
+              <aside class="service-medical-note" aria-label="Nota médica">
+                <span class="service-medical-note__icon" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="24"
+                    height="24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M11 2v2" />
+                    <path d="M5 2v2" />
+                    <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" />
+                    <path d="M8 15a6 6 0 0 0 12 0v-3" />
+                    <circle cx="20" cy="10" r="2" />
+                  </svg>
+                </span>
+                <div class="service-medical-note__content">
+                  <strong class="service-medical-note__label">
+                    {stepsMedicalNote.label}
+                  </strong>
+                  <p class="service-medical-note__text">
+                    {stepsMedicalNote.text}
+                  </p>
+                </div>
+              </aside>
+            )}
+          </div>
+        </section>
+      )}
+
+      <!-- Destaques / Pilares -->
+      {highlights.length > 0 && (
+        <section
+          id={steps.length === 0 ? "metodo" : undefined}
+          class="service-section service-pillars"
+          aria-labelledby="service-pillars-heading"
+        >
+          <header class="service-how__header">
+            <h2 id="service-pillars-heading" class="service-how__title">
+              {highlightsTitle}
+            </h2>
+            {highlightsSubtitle && (
+              <p class="service-how__subtitle">{highlightsSubtitle}</p>
+            )}
+          </header>
+
+          <div class="service-highlights-grid">
+            {highlights.map((item: any) => (
+              <div class="service-highlight-card">
+                {item.icon && (
+                  <span class="service-highlight-card__icon" aria-hidden="true">
+                    {item.icon === "utensils" && (
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="22"
+                        height="22"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                        <path d="M7 2v20" />
+                        <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                      </svg>
+                    )}
+                    {item.icon === "dumbbell" && (
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="22"
+                        height="22"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M14.4 14.4 9.6 9.6" />
+                        <path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z" />
+                        <path d="m21.5 21.5-1.4-1.4" />
+                        <path d="M3.9 3.9 2.5 2.5" />
+                        <path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z" />
+                      </svg>
+                    )}
+                    {item.icon === "moon" && (
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="22"
+                        height="22"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                      </svg>
+                    )}
+                    {item.icon === "compass" && (
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="22"
+                        height="22"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <circle cx="12" cy="12" r="10" />
+                        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+                      </svg>
+                    )}
+                    {item.icon === "heart" && (
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="22"
+                        height="22"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                      </svg>
+                    )}
+                  </span>
+                )}
+                <div class="service-highlight-card__content">
+                  <h3 class="service-highlight-card__title">{item.title}</h3>
+                  <p class="service-highlight-card__desc">{item.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {references.length > 0 && (
+            <aside
+              class="service-references"
+              aria-labelledby="service-references-heading"
+            >
+              <div class="service-references__head">
+                <span class="service-references__icon" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+                  </svg>
+                </span>
+                <div>
+                  <h3
+                    id="service-references-heading"
+                    class="service-references__title"
+                  >
+                    Baseado em diretrizes clínicas oficiais
+                  </h3>
+                  {referencesIntro && (
+                    <p class="service-references__intro">{referencesIntro}</p>
+                  )}
+                </div>
+              </div>
+
+              <ul class="service-references__list">
+                {references.map((ref) => (
+                  <li class="service-references__item">
+                    <a
+                      href={ref.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="service-references__link"
+                    >
+                      <span class="service-references__link-text">
+                        <strong>{ref.title}</strong>
+                        <span class="service-references__publisher">
+                          {ref.publisher}
+                        </span>
+                      </span>
+                      <svg
+                        class="service-references__ext"
+                        viewBox="0 0 24 24"
+                        width="15"
+                        height="15"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M15 3h6v6" />
+                        <path d="M10 14 21 3" />
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                      </svg>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )}
+        </section>
+      )}
+
+      <!-- Por que ter um médico te acompanhando -->
+      {whyMedicalSection && (
+        <section
+          class="service-section service-why"
+          aria-labelledby="service-why-heading"
+        >
+          <div class="service-why__shell">
+            <header class="service-why__header">
+              <span class="service-why__eyebrow">
+                {whyMedicalSection.eyebrow || "Diferencial do acompanhamento"}
+              </span>
+              <h2 id="service-why-heading" class="service-why__title">
+                {whyMedicalSection.title}
+              </h2>
+              {whyMedicalSection.lead && (
+                <p class="service-why__lead">{whyMedicalSection.lead}</p>
+              )}
+            </header>
+
+            {whyMedicalSection.points.length > 0 && (
+              <ul class="service-why__list">
+                {whyMedicalSection.points.map((point) => (
+                  <li class="service-why__item">
+                    <span class="service-why__check" aria-hidden="true">
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="16"
+                        height="16"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    </span>
+                    <p class="service-why__text">{point}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {whyMedicalSection.closingQuote && (
+              <div class="service-why__closing">
+                <p class="service-why__closing-text">
+                  “{whyMedicalSection.closingQuote}”
+                </p>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      <!-- Conteúdo Detalhado -->
+      {bodyBlocks.length > 0 && (
+        <section class="service-section">
+          <article class="service-body post-content">
+            <PortableText
+              value={bodyBlocks}
+              components={{
+                type: { image: PortableTextImage, tableBlock: PortableTextTable },
+                block: {
+                  h2: PortableTextHeading,
+                  h3: PortableTextHeading,
+                },
+                mark: {
+                  link: PortableTextLink,
+                },
+              }}
+            />
+          </article>
+        </section>
+      )}
+
+      <!-- FAQ -->
+      {faqItems.length > 0 && (
+        <section class="service-section" aria-labelledby="service-faq-heading">
+          <header class="service-how__header">
+            <h2 id="service-faq-heading" class="service-how__title">
+              Perguntas Frequentes
+            </h2>
+          </header>
+          <div class="service-faq__list">
+            {faqItems.map((item: any) => (
+              <details class="service-faq__item">
+                <summary class="service-faq__question">
+                  <span>{item.question}</span>
+                  <span class="service-faq__chevron" aria-hidden="true">+</span>
+                </summary>
+                <div class="service-faq__answer">
+                  {Array.isArray(item.answer) ? (
+                    <PortableText
+                      value={item.answer}
+                      components={{
+                        mark: { link: PortableTextLink },
+                      }}
+                    />
+                  ) : item.answerHtml ? (
+                    <p set:html={item.answerHtml} />
+                  ) : (
+                    <p>{item.answer}</p>
+                  )}
+                </div>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <!-- Local de Atendimento -->
+      {locationSection && (
+        <section
+          class="service-section service-location"
+          aria-labelledby="service-location-heading"
+        >
+          <header class="service-how__header">
+            <h2 id="service-location-heading" class="service-how__title">
+              {locationSection.sectionTitle}
+            </h2>
+          </header>
+
+          <div class="service-location__grid">
+            <div class="service-location__info">
+              <div class="service-location__unit">
+                <span class="service-location__unit-icon" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="22"
+                    height="22"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+                    <path d="M9 22v-4h6v4" />
+                    <path d="M8 6h.01" />
+                    <path d="M16 6h.01" />
+                    <path d="M12 6h.01" />
+                    <path d="M12 10h.01" />
+                    <path d="M12 14h.01" />
+                    <path d="M16 10h.01" />
+                    <path d="M16 14h.01" />
+                    <path d="M8 10h.01" />
+                    <path d="M8 14h.01" />
+                  </svg>
+                </span>
+                <div class="service-location__unit-text">
+                  <span class="service-location__eyebrow">
+                    {locationSection.eyebrow}
+                  </span>
+                  <h3 class="service-location__name">
+                    {locationSection.unitName}
+                  </h3>
+                </div>
+              </div>
+
+              <div class="service-location__address-box">
+                <span class="service-location__row-icon" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                </span>
+                <p class="service-location__address">{locationSection.address}</p>
+              </div>
+
+              <div class="service-location__meta">
+                <div class="service-location__meta-row">
+                  <span class="service-location__row-icon" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="18"
+                      height="18"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                  </span>
+                  <div class="service-location__meta-text">
+                    <span>
+                      {locationSection.hoursLabel}{" "}
+                      <strong>{locationSection.hoursValue}</strong>
+                    </span>
+                    {locationSection.hoursNote && (
+                      <small class="service-location__meta-note">
+                        {locationSection.hoursNote}
+                      </small>
+                    )}
+                  </div>
+                </div>
+
+                <div class="service-location__meta-row">
+                  <span class="service-location__row-icon" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="18"
+                      height="18"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                    </svg>
+                  </span>
+                  <div class="service-location__meta-text">
+                    <span>
+                      {locationSection.phoneLabel}{" "}
+                      <a
+                        href={locationSection.phoneHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="service-location__phone"
+                      >
+                        {locationSection.phoneDisplay}
+                      </a>
+                    </span>
+                    {locationSection.phoneNote && (
+                      <small class="service-location__meta-note">
+                        {locationSection.phoneNote}
+                      </small>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div class="service-location__actions">
+                <a
+                  href={locationSection.directionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="service-location__btn-primary"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polygon points="3 11 22 2 13 21 11 13 3 11" />
+                  </svg>
+                  <span>{locationSection.directionsLabel}</span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M15 3h6v6" />
+                    <path d="M10 14 21 3" />
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  </svg>
+                </a>
+
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="service-location__btn-secondary"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                    <line x1="16" x2="16" y1="2" y2="6" />
+                    <line x1="8" x2="8" y1="2" y2="6" />
+                    <line x1="3" x2="21" y1="10" y2="10" />
+                  </svg>
+                  <span>{locationSection.secondaryButtonLabel}</span>
+                </a>
+              </div>
+            </div>
+
+            <div class="service-location__map-card">
+              <span class="service-location__map-badge" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="13"
+                  height="13"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+                {locationSection.mapBadge}
+              </span>
+              <iframe
+                src={locationSection.mapEmbedUrl}
+                title={`Mapa de ${locationSection.unitName} — ${locationSection.address}`}
+                class="service-location__map-iframe"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                allowfullscreen
+              />
+            </div>
+          </div>
+        </section>
+      )}
+
+      <!-- Artigos Relacionados -->
+      {relatedPosts.length > 0 && (
+        <section class="service-section" aria-label="Artigos relacionados no blog">
+          <h2 class="service-section__title">Leia também no blog</h2>
+          <div class="service-related-grid">
+            {relatedPosts.map((item: any) => (
+              <a href={`/blog/${item.slug}`} class="service-related-card">
+                <div class="service-related-card__img-wrap">
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    width="480"
+                    height="300"
+                    class="service-related-card__img"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="service-related-card__body">
+                  <span class="service-related-card__cat">{item.category}</span>
+                  <h3 class="service-related-card__title">{item.title}</h3>
+                  <span class="service-related-card__more">Ler artigo →</span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <!-- CTA Final -->
+      <section class="service-cta-card">
+        <h2 class="service-cta-card__title">{ctaBox.title}</h2>
+        <p class="service-cta-card__text">{ctaBox.description}</p>
+        <a
+          href={whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="service-cta-card__btn"
+        >
+          {ctaBox.buttonLabel}
+        </a>
+      </section>
+
+      <!-- Aviso Médico -->
+      <div class="service-disclaimer">
+        <strong>Aviso médico:</strong> {disclaimer}
+      </div>
+    </div>
+  </main>
+
+  <Footer />
+</Layout>
+
