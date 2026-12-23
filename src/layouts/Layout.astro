@@ -16,6 +16,7 @@ interface Props {
 	ogType?: "website" | "article";
 	keywords?: string[];
 	noIndex?: boolean;
+	minimal?: boolean;
 }
 
 const { 
@@ -28,6 +29,7 @@ const {
 	ogType = "website",
 	keywords = [],
 	noIndex = false,
+	minimal = false,
 } = Astro.props;
 
 const fullOgImage = new URL(ogImage, Astro.url).href;
@@ -107,9 +109,9 @@ const schema = {
 		<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-W9KT9WVT"
 		height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 		<!-- End Google Tag Manager (noscript) -->
-		<Header />
+		{!minimal && <Header />}
 		<slot />
-		<WhatsAppButton />
+		{!minimal && <WhatsAppButton />}
 		<ScrollReveal />
 	</body>
 </html>

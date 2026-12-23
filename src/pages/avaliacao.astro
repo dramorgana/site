@@ -1,0 +1,145 @@
+---
+import { Image } from "astro:assets";
+import Layout from "../layouts/Layout.astro";
+import doctorPhoto from "../assets/About/about-doctor-foto04.jpg";
+import "../styles/avaliacao.css";
+
+const googleReviewUrl = "https://g.page/r/CczzC9smhAB3EBM/review";
+---
+
+<Layout
+  title="Avalie sua consulta | Dra. Morgana Motta"
+  description="Sua opinião é muito importante! Compartilhe como foi sua consulta com a Dra. Morgana Motta avaliando no Google."
+  ogTitle="Avalie sua consulta com a Dra. Morgana Motta"
+  ogDescription="Compartilhe sua avaliação honesta sobre a consulta com a Dra. Morgana Motta na nossa página do Google."
+  ogImage="/images/about/about.jpeg"
+  noIndex={true}
+  minimal={true}
+>
+  <main class="review-page">
+    <section class="review-card" aria-labelledby="review-heading">
+      <div class="review-card__media">
+        <Image
+          src={doctorPhoto}
+          alt="Dra. Morgana Motta em seu consultório"
+          width={900}
+          height={900}
+          format="webp"
+          quality={85}
+          class="review-card__photo"
+          loading="eager"
+          fetchpriority="high"
+        />
+      </div>
+
+      <div class="review-card__body">
+        <div class="review-card__content">
+          <div class="review-card__meta">
+            <div class="review-card__doctor">
+              <span class="review-card__doctor-name">Dra. Morgana Motta</span>
+              <span class="review-card__doctor-sep" aria-hidden="true">•</span>
+              <span class="review-card__doctor-crm">CRM-MG 96204</span>
+            </div>
+
+            <div class="review-card__stars" aria-hidden="true">
+              {Array.from({ length: 5 }).map(() => (
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
+                  <path d="M12 2.5l2.92 5.91 6.53.95-4.72 4.6 1.11 6.5L12 17.39l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.5z" />
+                </svg>
+              ))}
+            </div>
+          </div>
+
+          <h1 id="review-heading" class="review-card__title">
+            Sua opinião faz toda a diferença
+          </h1>
+
+          <span class="review-card__divider" aria-hidden="true"></span>
+
+          <p class="review-card__message">
+            Obrigada por me escolher para acompanhar a sua saúde. Faço questão
+            de construir cada consulta com calma e atenção, e a sua visão
+            sincera sobre como foi essa experiência faz toda a diferença no meu
+            dia a dia.
+          </p>
+
+          <p class="review-card__note">
+            Se você puder compartilhar uma avaliação honesta sobre a sua
+            consulta na nossa página do Google, contando tanto o que gostou
+            quanto o que pode evoluir, será um retorno precioso para mim e para
+            futuros pacientes.
+          </p>
+        </div>
+
+        <div class="review-card__actions">
+          <a
+            id="avaliar-google-cta"
+            href={googleReviewUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="review-card__btn"
+          >
+            <svg
+              class="review-card__google-icon"
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              aria-hidden="true"
+            >
+              <path
+                fill="currentColor"
+                d="M21.8 12.23c0-.7-.06-1.4-.19-2.06H12v3.9h5.5a4.7 4.7 0 0 1-2.04 3.09v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.49z"
+              />
+              <path
+                fill="currentColor"
+                d="M12 22c2.76 0 5.07-.91 6.76-2.48l-3.3-2.56c-.91.61-2.08.98-3.46.98-2.66 0-4.91-1.8-5.72-4.21H2.87v2.64A10.2 10.2 0 0 0 12 22z"
+              />
+              <path
+                fill="currentColor"
+                d="M6.28 13.73a6.12 6.12 0 0 1 0-3.46V7.63H2.87a10.2 10.2 0 0 0 0 8.74l3.41-2.64z"
+              />
+              <path
+                fill="currentColor"
+                d="M12 6.06c1.5 0 2.85.52 3.91 1.53l2.93-2.93C17.06 2.99 14.76 2 12 2A10.2 10.2 0 0 0 2.87 7.63l3.41 2.64c.81-2.41 3.06-4.21 5.72-4.21z"
+              />
+            </svg>
+            <span>Avaliar no Google</span>
+            <svg
+              class="review-card__arrow"
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </a>
+
+          <a href="/" class="review-card__home-link">
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m12 19-7-7 7-7" />
+              <path d="M19 12H5" />
+            </svg>
+            <span>Ir para a página inicial do site</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+</Layout>
